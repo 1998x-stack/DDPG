@@ -1,60 +1,47 @@
-import gym, json, torch, warnings
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import gymnasium as gym
 from loguru import logger
-from config import CONFIG, env_info, mujoco_envs
-from buffer import ReplayBuffer
-from train import train_ddpg
-from agent import DDPGAgent
-warnings.filterwarnings('ignore')
 
-from visualizer import visualize_cum_rewards
-
+from ddpg.agent import DDPGAgent
+from ddpg.buffer import ReplayBuffer
+from ddpg.config import Config, random_seed
+from ddpg.train import train_agent
+from ddpg.visualizer import plot_rewards
 
 
-def main(env_name=None, cuda_device=None):
-    config = CONFIG()
-    config.random_seed(config.seed)
-    config.env_name = env_name if env_name else config.env_name
-    if cuda_device:
-        config.DEVICE = torch.device(f'cuda:{cuda_device}' if torch.cuda.is_available() else 'cpu')
-    replay_buffer = ReplayBuffer(capacity=config.capacity)
-    
-    logger.add(f"logs/{config.env_name}.log", format="{time} - {level} - {message}", rotation="500 MB", compression="zip", enqueue=True)
-    config.logger = logger
-    env = gym.make(config.env_name)
-    
-    # Determining the sizes from the environment
-    observation_space = env_info[config.env_name]['observation_space']
-    action_space = env_info[config.env_name]['action_space']
-    observation_space_discrete = env_info[config.env_name]['observation_space_discrete']
-    action_space_discrete = env_info[config.env_name]['action_space_discrete']
-    max_action = env_info[config.env_name]['action_range'][1]
-    max_action = None if not max_action else max_action[0] # since all the max actions are the same
-    min_action = env_info[config.env_name]['action_range'][0]
-    min_action = None if not min_action else min_action[0] # since all the min actions are the same
-    assert not action_space_discrete, "Only continuous action spaces are supported"
-    config.observation_space = action_space_discrete
-    config.observation_space_discrete = observation_space_discrete
-    config.max_action = max_action
-    config.min_action = min_action
-    config.print_all()
-    
-    # create agent
-    agent = DDPGAgent(
-        state_dim=observation_space, 
-        action_dim=action_space, 
-        replay_buffer=replay_buffer,
-        config=config
-    )
-    
-    episode_rewards = train_ddpg(env, agent, config)
-    
-    with open(f'data/{config.suffix()}_rewards.json', 'w') as f:
-        json.dump({config.env_name: episode_rewards}, f, ensure_ascii=False, indent=4)
-    
-    visualize_cum_rewards(episode_rewards, additional_info=config.suffix())
-    visualize_cum_rewards(episode_rewards, additional_info=config.suffix(), smooth_rate=50)
+def main() -> None:
+    """Parse config, build env/agent, train, and save reward+figure artifacts."""
+    cfg = Config.parse_args()
+    random_seed(cfg.seed)
+    Path("logs").mkdir(exist_ok=True)
+    Path("data").mkdir(exist_ok=True)
+    Path("figures").mkdir(exist_ok=True)
+    logger.add(f"logs/{cfg.suffix()}.log", rotation="10 MB", retention="7 days")
 
-if __name__ == '__main__':
-    env_name = mujoco_envs[0]
-    cuda_device = 1
-    main(env_name, cuda_device)
+    env = gym.make(cfg.env_name)
+    obs_dim = env.observation_space.shape[0]
+    action_space = env.action_space
+    assert isinstance(action_space, gym.spaces.Box), "Only continuous action spaces are supported"
+    act_dim = action_space.shape[0]
+    cfg.max_action = float(action_space.high[0])
+    cfg.min_action = float(action_space.low[0])
+
+    buffer = ReplayBuffer(cfg.capacity)
+    agent = DDPGAgent(state_dim=obs_dim, action_dim=act_dim, buffer=buffer, cfg=cfg, device=cfg.device)
+
+    rewards = train_agent(agent, env, cfg)
+    env.close()
+
+    tag = cfg.suffix()
+    with open(f"data/{tag}_rewards.json", "w") as f:
+        json.dump({cfg.env_name: rewards}, f, indent=4)
+    plot_rewards(rewards, out_path=f"figures/{tag}.png", smooth=1)
+    logger.info(f"Saved results to data/{tag}_rewards.json and figures/{tag}.png")
+
+
+if __name__ == "__main__":
+    main()
