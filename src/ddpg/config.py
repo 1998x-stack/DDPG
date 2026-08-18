@@ -77,7 +77,7 @@ class Config:
         return suf
 
     @classmethod
-    def parse_args(cls, argv: list[str] | None = None) -> "Config":
+    def parse_args(cls, argv: list[str] | None = None) -> Config:
         """Parse command-line arguments into a :class:`Config` instance.
 
         Accepts an optional ``argv`` list (defaulting to ``sys.argv[1:]``) and

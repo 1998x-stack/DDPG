@@ -1,4 +1,4 @@
-from ddpg.config import Config, random_seed
+from ddpg.config import Config
 
 
 def test_defaults():

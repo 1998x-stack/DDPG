@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import random
 from collections import deque
-from typing import Any, Deque
+from typing import Any
 
 import numpy as np
 import torch
@@ -15,7 +15,7 @@ class ReplayBuffer:
         """Initialize the buffer with a fixed maximum capacity."""
         if capacity <= 0:
             raise ValueError("capacity must be positive")
-        self._buffer: Deque[tuple[Any, Any, float, Any, bool]] = deque(maxlen=capacity)
+        self._buffer: deque[tuple[Any, Any, float, Any, bool]] = deque(maxlen=capacity)
 
     def push(self, state: Any, action: Any, reward: float, next_state: Any, done: bool) -> None:
         """Store a transition, converting inputs to float32 tensors."""
