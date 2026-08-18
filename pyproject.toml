@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ddpg"
+version = "1.0.0"
+description = "Productized DDPG (Deep Deterministic Policy Gradient) for continuous control (CleanRL-style)."
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+dependencies = [
+  "torch>=2.0",
+  "gymnasium>=0.29",
+  "numpy",
+  "pandas",
+  "matplotlib",
+  "seaborn",
+  "loguru",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=7", "ruff>=0.4"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py39"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
