@@ -12,7 +12,10 @@ def train_agent(agent: DDPGAgent, env: Any, cfg: Config, max_steps_per_episode: 
     """Run `cfg.episodes` episodes in `env`; return per-episode total rewards."""
     rewards: list[float] = []
     for ep in range(cfg.episodes):
-        obs, _ = env.reset()
+        try:
+            obs, _ = env.reset(seed=cfg.seed)
+        except TypeError:  # env type doesn't expose a seed kwarg
+            obs, _ = env.reset()
         total = 0.0
         done = False
         steps = 0

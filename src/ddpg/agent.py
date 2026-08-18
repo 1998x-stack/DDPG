@@ -64,7 +64,7 @@ class DDPGAgent:
             act = np.clip(act, self.bounds[0], self.bounds[1])
         return act
 
-    def _sample(self):
+    def _sample(self) -> tuple:
         """Draw a random minibatch of transitions from the replay buffer."""
         return self.buffer.sample(self.cfg.batch_size)
 
