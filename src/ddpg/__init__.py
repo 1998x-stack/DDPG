@@ -1,6 +1,5 @@
 """DDPG: Deep Deterministic Policy Gradient — productized package."""
 
-from ddpg.buffer import ReplayBuffer
 from ddpg.agent import DDPGAgent, OrnsteinNoise
 from ddpg.buffer import ReplayBuffer
 from ddpg.config import Config, random_seed

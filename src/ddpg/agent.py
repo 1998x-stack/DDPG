@@ -3,7 +3,6 @@ from __future__ import annotations
 import numpy as np
 import torch
 import torch.nn.functional as Fn
-from torch import nn
 
 from ddpg.buffer import ReplayBuffer
 from ddpg.config import Config
