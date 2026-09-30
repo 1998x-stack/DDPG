@@ -15,7 +15,7 @@ class OrnsteinNoise:
     def __init__(self, size: int, mu: float = 0.0, theta: float = 0.15, sigma: float = 0.2) -> None:
         """Initialize the OU process parameters and reset the state to the mean."""
         self.size = size
-        self.mu = mu * np.ones(size)
+        self.mu = (mu * np.ones(size)).astype(np.float32)
         self.theta = theta
         self.sigma = sigma
         self.reset()
@@ -25,9 +25,9 @@ class OrnsteinNoise:
         self.state = np.copy(self.mu)
 
     def noise(self) -> np.ndarray:
-        """Return the next noise sample."""
+        """Return the next noise sample (kept float32 to match env actions)."""
         x = self.state
-        dx = self.theta * (self.mu - x) + self.sigma * np.random.randn(self.size)
+        dx = (self.theta * (self.mu - x) + self.sigma * np.random.randn(self.size)).astype(np.float32)
         self.state = x + dx
         return self.state
 
