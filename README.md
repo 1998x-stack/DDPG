@@ -19,12 +19,25 @@ stabilized with soft (Polyak) target updates and a replay buffer.
 
 - **Actor-Critic** — deterministic policy actor and Q-value critic networks with
   configurable hidden-layer sizes.
+- **TD3-style twin critics** — a second critic whose `min`-Q target removes the
+  overestimation bias that makes plain DDPG unstable (Fujimoto et al., 2018).
+- **Target-policy smoothing** — clipped Gaussian noise on target actions
+  regularizes the Q function against narrow overfitting peaks.
+- **Delayed policy updates** — the actor and target networks update every
+  `policy_frequency` gradient steps instead of every step.
+- **Warmup** — the first `learning-starts` env steps collect uniformly random
+  transitions before any gradient update.
+- **Annealed exploration** — Ornstein-Uhlenbeck noise decays linearly from
+  `noise-std` to `noise-std-final` over training, so the policy can settle.
+- **Deterministic evaluation** — after training, the noise-free policy is scored
+  and logged, giving an honest measure of learned ability.
 - **Target networks** — Polyak (soft) target updates with coefficient `tau` for stable training.
 - **Exploration (OrnsteinNoise)** — Ornstein-Uhlenbeck process generating temporally correlated exploration noise.
 - **Replay buffer** — large-capacity experience replay for off-policy learning.
 - **Continuous control** — works with any Gymnasium environment with a `Box` action space.
-- **Reproducible** — seeds Python, NumPy, and PyTorch RNGs; logs and artifacts are
-  named with an environment/seed/batch-size suffix.
+- **Reproducible** — seeds Python, NumPy, and PyTorch RNGs (plus the env action
+  space for warmup); logs and artifacts are named with an
+  environment/seed/batch-size suffix.
 
 ## Install
 
@@ -66,8 +79,14 @@ After training, per-episode rewards are written to
 | `--actor-lr` | `1e-4` | Learning rate for the actor network |
 | `--critic-lr` | `1e-3` | Learning rate for the critic network |
 | `--tau` | `1e-3` | Soft-target update coefficient |
-| `--iterations` | `100` | Gradient steps per episode |
+| `--iterations` | `100` | Gradient steps per env step |
 | `--episodes` | `200` | Number of training episodes |
+| `--learning-starts` | `1000` | Env steps of random warmup before learning |
+| `--policy-frequency` | `2` | Gradient steps between actor/target updates |
+| `--policy-noise` | `0.2` | Target-policy smoothing noise std |
+| `--noise-clip` | `0.5` | Target-policy smoothing noise clip |
+| `--noise-std` | `0.2` | Initial exploration-noise std |
+| `--noise-std-final` | `0.02` | Final (annealed) exploration-noise std |
 | `--seed` | `42` | Random seed for reproducibility |
 | `--device` | `cpu` | Torch device (`cpu`, `cuda`, `mps`, ...) |
 | `--print-interval` | `10` | Print progress every N episodes |
@@ -82,11 +101,11 @@ Run `python main.py --help` for the full up-to-date list.
 ├── pyproject.toml          # Packaging, ruff, pytest config
 ├── src/ddpg/
 │   ├── __init__.py         # Package exports
-│   ├── agent.py            # DDPGAgent: actor, critic, target nets, update step
+│   ├── agent.py            # DDPGAgent: twin actor/critic + targets, smoothing, update step
 │   ├── buffer.py           # ReplayBuffer: experience storage and sampling
 │   ├── config.py           # Config dataclass + argparse CLI + random_seed
 │   ├── models.py           # Actor and Critic network definitions
-│   ├── train.py            # Training loop
+│   ├── train.py            # Training loop, noise annealing, deterministic evaluation
 │   └── visualizer.py       # Reward plotting (matplotlib)
 ├── tests/                  # pytest suite, organized by category:
 │   ├── conftest.py         #   fixtures + automatic category markers
@@ -143,16 +162,18 @@ full test suite; see `.github/workflows/ci.yml`.
 
 ## Architecture
 
-DDPG maintains four neural networks: an actor and a critic, plus soft-updated
-copies (target networks) used to stabilize the target Q-values. At each step:
+DDPG maintains five neural networks: an actor and two critics (plus their
+soft-updated target copies) — the twin-critic `min` target removes
+overestimation bias. At each step:
 
-1. The actor selects a deterministic action plus exploration noise (see [OrnsteinNoise](src/ddpg/agent.py)).
+1. During warmup, actions are drawn uniformly at random; afterwards the actor
+   selects a deterministic action plus annealed OU exploration noise (see [OrnsteinNoise](src/ddpg/agent.py)).
 2. The transition is stored in the replay buffer.
-3. A minibatch is sampled; the critic is trained to minimize the temporal-difference
-   error against the target networks.
-4. The actor is trained with the deterministic policy gradient to maximize the
-   critic's estimate.
-5. Target networks are Polyak-updated: `target = tau * local + (1 - tau) * target`.
+3. A minibatch is sampled; both critics are trained to minimize the temporal-difference
+   error against the `min` of the twin target networks (with target-policy smoothing).
+4. Every `policy_frequency` gradient steps, the actor is trained with the
+   deterministic policy gradient to maximize the critic's estimate, and all target
+   networks are Polyak-updated: `target = tau * local + (1 - tau) * target`.
 
 ## Roadmap
 
