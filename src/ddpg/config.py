@@ -55,6 +55,18 @@ class Config:
     """Device string (``cpu``, ``cuda``, ``mps``, ...)."""
     print_interval: int = 10
     """Frequency (in episodes) at which training progress is printed."""
+    learning_starts: int = 1000
+    """Number of env steps to collect random transitions (warmup) before learning."""
+    policy_frequency: int = 2
+    """Gradient steps between actor/target-network updates (delayed policy updates)."""
+    policy_noise: float = 0.2
+    """Std of Gaussian noise added to target actions (TD3 target-policy smoothing)."""
+    noise_clip: float = 0.5
+    """Clip bound for target-policy smoothing noise, as a fraction of the action range."""
+    noise_std: float = 0.2
+    """Initial exploration noise std for the OU process."""
+    noise_std_final: float = 0.02
+    """Exploration noise std at the end of training (annealed linearly)."""
     max_action: float | None = None
     """Maximum action magnitude; filled at runtime from the action space."""
     min_action: float | None = None
@@ -99,6 +111,12 @@ class Config:
         parser.add_argument("--seed", type=int, default=cls.seed, help="Random seed")
         parser.add_argument("--device", type=str, default=cls.device, help="Torch device")
         parser.add_argument("--print-interval", type=int, default=cls.print_interval, help="Print progress every N episodes")
+        parser.add_argument("--learning-starts", type=int, default=cls.learning_starts, help="Env steps of random warmup before learning")
+        parser.add_argument("--policy-frequency", type=int, default=cls.policy_frequency, help="Gradient steps between actor/target updates")
+        parser.add_argument("--policy-noise", type=float, default=cls.policy_noise, help="Target-policy smoothing noise std")
+        parser.add_argument("--noise-clip", type=float, default=cls.noise_clip, help="Target-policy smoothing noise clip")
+        parser.add_argument("--noise-std", type=float, default=cls.noise_std, help="Initial exploration noise std")
+        parser.add_argument("--noise-std-final", type=float, default=cls.noise_std_final, help="Final (annealed) exploration noise std")
 
         args = parser.parse_args(argv)
         return cls(**vars(args))

@@ -9,7 +9,7 @@ from loguru import logger
 from ddpg.agent import DDPGAgent
 from ddpg.buffer import ReplayBuffer
 from ddpg.config import Config, random_seed
-from ddpg.train import train_agent
+from ddpg.train import evaluate_policy, train_agent
 from ddpg.visualizer import plot_rewards
 
 
@@ -34,6 +34,8 @@ def main() -> None:
     agent = DDPGAgent(state_dim=obs_dim, action_dim=act_dim, buffer=buffer, cfg=cfg, device=cfg.device)
 
     rewards = train_agent(agent, env, cfg)
+    eval_mean = evaluate_policy(agent, env, episodes=10)
+    logger.info(f"Final deterministic evaluation (no exploration noise) over 10 episodes: {eval_mean:.2f}")
     env.close()
 
     tag = cfg.suffix()
