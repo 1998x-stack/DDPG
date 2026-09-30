@@ -31,3 +31,9 @@ target-version = "py39"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+markers = [
+  "unit: fast isolated component tests (tests/unit)",
+  "integration: cross-component collaboration tests (tests/integration)",
+  "regression: locked-in behavior and reproducibility tests (tests/regression)",
+  "e2e: full CLI pipeline tests via real subprocess (tests/e2e)",
+]

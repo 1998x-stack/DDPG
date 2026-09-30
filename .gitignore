@@ -1,12 +1,30 @@
+# Python
 __pycache__/
 *.py[cod]
 *.egg-info/
 dist/
 build/
 .venv/
+.ipynb_checkpoints/
+
+# Test / lint / coverage / type-check caches
 .pytest_cache/
 .ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+.mypy_cache/
+.pytype/
+
+# Training artifacts (gitignored but tracked .gitkeep preserved)
+data/*.json
 figures/
 logs/
-data/*.json
-.ipynb_checkpoints/
+
+# Saved models (reserved for model-checkpoint features)
+*.pt
+*.pth
+*.ckpt
+
+# macOS
+.DS_Store
