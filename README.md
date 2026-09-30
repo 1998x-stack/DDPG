@@ -88,7 +88,12 @@ Run `python main.py --help` for the full up-to-date list.
 │   ├── models.py           # Actor and Critic network definitions
 │   ├── train.py            # Training loop
 │   └── visualizer.py       # Reward plotting (matplotlib)
-├── tests/                  # pytest suite (buffer, models, config, agent, train)
+├── tests/                  # pytest suite, organized by category:
+│   ├── conftest.py         #   fixtures + automatic category markers
+│   ├── unit/               #   isolated component tests
+│   ├── integration/        #   component collaboration + real learning
+│   ├── regression/         #   locked-in behavior / reproducibility
+│   └── e2e/                #   full CLI pipeline via real subprocess
 ├── data/                   # reward artifacts (gitignored)
 ├── figures/                # reward figures (gitignored)
 └── logs/                   # training logs (gitignored)
@@ -100,6 +105,27 @@ Run `python main.py --help` for the full up-to-date list.
 pip install -e ".[dev]"
 python -m pytest -q      # or: ruff check src main.py tests
 ```
+
+The suite is organized into four categories (also registered as pytest
+markers, applied automatically by directory):
+
+| Category | Directory | Marker | What it covers |
+|----------|-----------|--------|----------------|
+| Unit     | `tests/unit/`   | `unit`        | Isolated components: buffer, networks, config, OU noise, agent methods |
+| Integration | `tests/integration/` | `integration` | Components cooperating: full training loop on `Pendulum-v1`, real learning on a synthetic control task, artifact (PNG) generation |
+| Regression | `tests/regression/` | `regression` | Locked-in behavior: bitwise reproducibility under a seed, exact Polyak/TD math, action-bound and dtype contracts, artifact naming |
+| E2E      | `tests/e2e/`    | `e2e`         | The real CLI (`python main.py`) run in a subprocess: exit code, JSON rewards, PNG figure, log file |
+
+Run a single category (or skip the slower real-process tests):
+
+```bash
+python -m pytest -m unit            # only unit tests
+python -m pytest -m "not e2e"     # fast suite (52 tests)
+python -m pytest -m e2e             # only the CLI end-to-end tests
+```
+
+CI runs linting and the full suite (including e2e); see
+`.github/workflows/ci.yml`.
 
 ## Verification / evidence
 
