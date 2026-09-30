@@ -33,7 +33,7 @@ def _seeded_run(cfg: Config) -> list[float]:
 
 def _base_cfg(seed: int) -> Config:
     return Config(hidden_sizes=[8], capacity=800, batch_size=8, iterations=2, episodes=4,
-                  max_action=2.0, min_action=-2.0, seed=seed, device="cpu")
+                  max_action=2.0, min_action=-2.0, seed=seed, device="cpu", learning_starts=0)
 
 
 def test_same_seed_is_bitwise_reproducible():
